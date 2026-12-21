@@ -1626,23 +1626,453 @@
             catatan: "Total 48 rencana konten: 4 Dipublikasikan (8,3%), 14 Dalam Proses, 30 Belum Dimulai. Rata-rata ER: 13,34% (dari 4 konten dievaluasi)."
           });
         }
+        // Hapus ringkasan lama Januari agar tidak duplikat dengan KNT-2027-001..004
+        obj.tugas = obj.tugas.filter((x) => !x || x.id !== "tg_medkom_jan2027").map((x) => (x && x.status === "belum" ? { ...x, status: "antrian" } : x));
         const seedTasks = [
-          { id: "tg_medkom_jan2027", judul: "Publikasi Konten Januari 2027 (4/4 konten tayang)", pic: "Tim Medkom", tenggat: "2027-01-31", status: "selesai", prioritas: "tinggi", catatan: "Januari selesai 100% sesuai jadwal" },
-          { id: "tg_medkom_005", judul: "Cara Mendengar Tanpa Menghakimi Saat Anak Bercerita (KNT-2027-005)", pic: "Tim Medkom", tenggat: "2027-02-02", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Siap Publikasi · Psikologi perkembangan" },
-          { id: "tg_medkom_006", judul: "The Spotlight Effect dalam Keseharian (KNT-2027-006)", pic: "Tim Medkom", tenggat: "2027-02-11", status: "proses", prioritas: "sedang", catatan: "Status Sheet: Siap Publikasi · Psikologi sehari-hari" },
-          { id: "tg_medkom_007", judul: "Tanda Burnout & Psychological Safety di Kantor (KNT-2027-007)", pic: "Tim Medkom", tenggat: "2027-02-20", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Siap Publikasi · Psikologi industri & organisasi" },
-          { id: "tg_medkom_008", judul: "Dampak Ketimpangan Sosial pada Kesehatan Mental (KNT-2027-008)", pic: "Tim Medkom", tenggat: "2027-02-26", status: "proses", prioritas: "sedang", catatan: "Status Sheet: Menunggu Review · Psikologi sosial" },
-          { id: "tg_medkom_009", judul: "Dampak Psikologis Stigma & Microaggression (KNT-2027-009)", pic: "Tim Medkom", tenggat: "2027-03-01", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Menunggu Review · Hari Nol Diskriminasi" },
-          { id: "tg_medkom_010", judul: "Mengenal Invisible Mental Load & Berbagi Peran (KNT-2027-010)", pic: "Tim Medkom", tenggat: "2027-03-08", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Dalam Proses · Hari Perempuan Internasional" }
-        ];
+          {
+                    "id": "tg_medkom_001",
+                    "judul": "Cognitive Reappraisal vs Emotional Suppression (IDE-001) (KNT-2027-001)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-01-05",
+                    "status": "selesai",
+                    "prioritas": "tinggi",
+                    "catatan": "Membahas perbedaan cara mengelola emosi: mengubah sudut pandang (cognitive reappraisal) vs sekadar menahan/menekan emosi (emotional suppression) berdasarkan model James Gross. Cocok untuk mengedukasi mahasiswa dan pekerja muda bahwa memendam emosi justru membuat tubuh lebih tertekan.\nFormat: Carousel Instagram · Status awal: Sudah Dipublikasikan · Ref: Troy et al. (2018) - PMC."
+          },
+          {
+                    "id": "tg_medkom_002",
+                    "judul": "Mitos Kebiasaan Terbentuk 21 Hari (IDE-022) (KNT-2027-002)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-01-12",
+                    "status": "selesai",
+                    "prioritas": "sedang",
+                    "catatan": "Meluruskan mitos populer bahwa kebiasaan baru otomatis terbentuk dalam 21 hari. Merujuk riset Gardner, Lally & Wardle, otomatisasi kebiasaan rata-rata membutuhkan waktu sekitar 10 minggu secara konsisten.\nFormat: Single Post Instagram · Status awal: Sudah Dipublikasikan · Ref: Gardner et al. (2012) - PMC."
+          },
+          {
+                    "id": "tg_medkom_003",
+                    "judul": "3 Pilar Psikologis Belajar Tanpa Burnout (KNT-2027-003)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-01-24",
+                    "status": "selesai",
+                    "prioritas": "tinggi",
+                    "catatan": "Menjelaskan 3 pilar psikologis agar pelajar dan mahasiswa tetap bisa belajar secara efektif tanpa mengalami kelelahan mental (burnout). Dirilis dalam momentum Hari Pendidikan Internasional.\nFormat: Carousel Multi-Platform · Status awal: Sudah Dipublikasikan · Ref: UN Education Day."
+          },
+          {
+                    "id": "tg_medkom_004",
+                    "judul": "Hubungan Nutrisi (Gut-Brain Axis) dan Emosi (KNT-2027-004)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-01-25",
+                    "status": "selesai",
+                    "prioritas": "sedang",
+                    "catatan": "Mengulas hubungan antara pola makan dan kesehatan mental melalui jalur komunikasi usus–otak (gut-brain axis) serta konsep mindful eating. Dirilis bertepatan dengan Hari Gizi Nasional.\nFormat: Infografis Instagram · Status awal: Sudah Dipublikasikan · Ref: Kemenkes RI."
+          },
+          {
+                    "id": "tg_medkom_005",
+                    "judul": "Cara Mendengar Tanpa Menghakimi Saat Anak Bercerita (KNT-2027-005)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-02-02",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Memberikan panduan praktis bagi orang tua/pendamping untuk mendengarkan cerita anak secara aktif tanpa langsung menghakimi atau memotong, dalam rangka Pekan Kesehatan Mental Anak.\nFormat: Reels TikTok · Status awal: Siap Publikasi · Ref: Place2Be UK."
+          },
+          {
+                    "id": "tg_medkom_006",
+                    "judul": "The Spotlight Effect dalam Keseharian (IDE-003) (KNT-2027-006)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-02-11",
+                    "status": "proses",
+                    "prioritas": "sedang",
+                    "catatan": "Menjelaskan fenomena Spotlight Effect, yaitu bias psikologis yang membuat seseorang merasa semua orang terus memperhatikan kesalahan kecilnya (misal saat presentasi), padahal kenyataannya orang lain tidak sefokus itu.\nFormat: Reels TikTok · Status awal: Siap Publikasi · Ref: Gilovich et al. - PMC."
+          },
+          {
+                    "id": "tg_medkom_007",
+                    "judul": "Tanda Burnout & Psychological Safety di Kantor (IDE-013) (KNT-2027-007)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-02-20",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengenalkan tanda-tanda burnout di tempat kerja sekaligus konsep psychological safety (Amy Edmondson), yaitu suasana tim yang aman untuk berdiskusi dan mengakui kesalahan tanpa takut dihakimi. Momentum: Harpekindo.\nFormat: Carousel LinkedIn · Status awal: Siap Publikasi · Ref: JDIH BPK / PMC."
+          },
+          {
+                    "id": "tg_medkom_008",
+                    "judul": "Dampak Ketimpangan Sosial pada Kesehatan Mental (KNT-2027-008)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-02-26",
+                    "status": "proses",
+                    "prioritas": "sedang",
+                    "catatan": "Menguraikan bagaimana ketimpangan sosial dan tekanan ekonomi memengaruhi tingkat stres serta kesehatan mental individu dalam masyarakat.\nFormat: Infografis Instagram · Status awal: Menunggu Review · Ref: UN Social Justice."
+          },
+          {
+                    "id": "tg_medkom_009",
+                    "judul": "Dampak Psikologis Stigma & Microaggression (KNT-2027-009)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-03-01",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Membahas dampak psikologis dari stigma sosial dan komentar/tindakan diskriminatif kecil sehari-hari (microaggression) terhadap rasa aman dan kesejahteraan mental. Momentum: Hari Nol Diskriminasi.\nFormat: Carousel Instagram · Status awal: Menunggu Review · Ref: UNAIDS."
+          },
+          {
+                    "id": "tg_medkom_010",
+                    "judul": "Mengenal Invisible Mental Load & Berbagi Peran (KNT-2027-010)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-03-08",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengenalkan konsep invisible mental load (beban pikiran tak terlihat seperti mengingat jadwal dan urusan rumah tangga) serta pentingnya pembagian peran yang adil. Momentum: Hari Perempuan Internasional.\nFormat: Carousel Multi-Platform · Status awal: Dalam Proses · Ref: UN Women's Day."
+          },
+          {
+                    "id": "tg_medkom_011",
+                    "judul": "Stimulus Control & 5 Kebiasaan Sebelum Tidur (IDE-024) (KNT-2027-011)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-03-19",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Panduan menerapkan aturan stimulus control dari CBT-I (membatasi kasur hanya untuk tidur dan keluar kamar jika belum tertidur dalam 15–20 menit) plus 5 kebiasaan sehat sebelum tidur. Momentum: Hari Tidur Sedunia.\nFormat: Carousel Instagram · Status awal: Dalam Proses · Ref: World Sleep Society / CBT-I Rossman (2019)."
+          },
+          {
+                    "id": "tg_medkom_012",
+                    "judul": "Stop Pakai Istilah Bipolar untuk Mood Swing Biasa (KNT-2027-012)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-03-30",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Edukasi literasi klinis agar masyarakat berhenti menggunakan istilah \"bipolar\" secara sembarangan untuk menyebut perubahan suasana hati biasa (mood swing). Momentum: Hari Bipolar Sedunia.\nFormat: Infografis Instagram · Status awal: Revisi · Ref: Bipolar UK."
+          },
+          {
+                    "id": "tg_medkom_013",
+                    "judul": "Dari Awareness ke Acceptance: Ruang Ramah Neurodivergen (KNT-2027-013)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-04-02",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengajak audiens naik tingkat dari sekadar tahu tentang autisme (awareness) menjadi penerimaan nyata (acceptance) dengan menciptakan ruang yang ramah bagi individu neurodivergen. Momentum: Hari Peduli Autisme Sedunia.\nFormat: Carousel Instagram · Status awal: Menunggu Review · Ref: UN Autism Day."
+          },
+          {
+                    "id": "tg_medkom_014",
+                    "judul": "Koneksi Pikiran & Tubuh: Stres Kronis dan Imunitas (KNT-2027-014)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-04-07",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Menjelaskan kaitan pikiran dan tubuh (mind-body connection), khususnya bagaimana stres berkepanjangan dapat menurunkan daya tahan tubuh dan memicu keluhan fisik. Momentum: Hari Kesehatan Sedunia.\nFormat: Story Instagram · Status awal: Dalam Proses · Ref: WHO."
+          },
+          {
+                    "id": "tg_medkom_015",
+                    "judul": "Self-Efficacy & Kesehatan Mental Perempuan Modern (KNT-2027-015)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-04-21",
+                    "status": "proses",
+                    "prioritas": "sedang",
+                    "catatan": "Membahas pentingnya self-efficacy (keyakinan atas kemampuan diri sendiri) dalam mendukung kesejahteraan mental dan keberdayaan perempuan modern. Momentum: Hari Kartini.\nFormat: Carousel Instagram · Status awal: Siap Publikasi · Ref: JDIH BPK."
+          },
+          {
+                    "id": "tg_medkom_016",
+                    "judul": "Upward Social Comparison di Media Sosial (IDE-008) (KNT-2027-016)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-04-27",
+                    "status": "proses",
+                    "prioritas": "sedang",
+                    "catatan": "Mengulas bagaimana paparan potongan hidup terbaik orang lain (highlight reel) di media sosial memicu perbandingan sosial ke atas (upward social comparison) yang dapat menurunkan rasa percaya diri (self-esteem).\nFormat: Carousel Instagram · Status awal: Revisi · Ref: Social Comparison (2025) - PMC."
+          },
+          {
+                    "id": "tg_medkom_017",
+                    "judul": "Filosofi Tut Wuri Handayani & Student Well-Being (KNT-2027-017)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-05-02",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengaitkan filosofi pendidikan Tut Wuri Handayani dengan kesejahteraan psikologis dan motivasi belajar siswa/mahasiswa (student well-being). Momentum: Hari Pendidikan Nasional.\nFormat: Carousel Multi-Platform · Status awal: Dalam Proses · Ref: JDIH BPK."
+          },
+          {
+                    "id": "tg_medkom_018",
+                    "judul": "7 Langkah Mikro Merawat Kesehatan Mental (KNT-2027-018)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-05-12",
+                    "status": "proses",
+                    "prioritas": "tinggi",
+                    "catatan": "Daftar 7 kebiasaan kecil sehari-hari (langkah mikro) yang realistis dilakukan untuk merawat kesehatan mental sebagai langkah pencegahan. Momentum: Pekan Kesadaran Kesehatan Mental.\nFormat: Carousel Instagram · Status awal: Menunggu Review · Ref: Mental Health Foundation."
+          },
+          {
+                    "id": "tg_medkom_019",
+                    "judul": "Bahasa Kasih & Boundaries Sehat dalam Keluarga (KNT-2027-019)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-05-15",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Membahas cara membangun hubungan keluarga yang hangat melalui pemahaman bahasa kasih (love language) dan batasan diri yang sehat (boundaries). Momentum: Hari Keluarga Internasional.\nFormat: Carousel Instagram · Status awal: Belum Dimulai · Ref: UN Family Day."
+          },
+          {
+                    "id": "tg_medkom_020",
+                    "judul": "Mengapa Merokok Saat Stres Justru Menjebak? (KNT-2027-020)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-05-31",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Menjelaskan mekanisme psikologis di balik kecanduan rokok: mengapa merokok saat stres justru membuat tubuh dan otak terjebak dalam siklus ketergantungan baru, bukan solusi jangka panjang. Momentum: Hari Tanpa Tembakau Sedunia.\nFormat: Infografis Instagram · Status awal: Belum Dimulai · Ref: WHO."
+          },
+          {
+                    "id": "tg_medkom_021",
+                    "judul": "Parental Burnout Itu Nyata: Tanda Butuh Jeda (KNT-2027-021)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-06-01",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengenalkan fenomena parental burnout (kelelahan fisik dan emosional akibat peran pengasuhan) beserta tanda-tanda kapan orang tua perlu mengambil jeda dan meminta dukungan. Momentum: Hari Orang Tua Sedunia.\nTema: Mental health awareness · Status awal: Belum Dimulai · Ref: UN Parents Day."
+          },
+          {
+                    "id": "tg_medkom_022",
+                    "judul": "4 Manfaat Bermain Bebas untuk Otak & Emosi (KNT-2027-022)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-06-11",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Menjelaskan 4 manfaat bermain bebas bagi perkembangan otak, kreativitas, keterampilan sosial, dan regulasi emosi anak. Momentum: Hari Bermain Internasional.\nTema: Psikologi perkembangan · Status awal: Belum Dimulai · Ref: UN Play Day."
+          },
+          {
+                    "id": "tg_medkom_023",
+                    "judul": "Slow & Diaphragmatic Breathing Atasi Cemas (IDE-023) (KNT-2027-023)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-06-22",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Panduan praktik teknik pernapasan lambat dan diafragma (slow & diaphragmatic breathing) untuk membantu menurunkan detak jantung dan ketegangan saraf saat cemas, misalnya sebelum presentasi.\nFormat: Reels · Status awal: Belum Dimulai · Ref: Slow Breathing & Anxiety (2025) - PMC."
+          },
+          {
+                    "id": "tg_medkom_024",
+                    "judul": "5 Pilar Keluarga Sehat Secara Psikologis (KNT-2027-024)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-06-29",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Menguraikan 5 pilar keluarga yang sehat secara psikologis, mulai dari komunikasi terbuka hingga dukungan emosional antaranggota keluarga. Momentum: Hari Keluarga Nasional (HARGANAS).\nTema: Psikoedukasi · Status awal: Belum Dimulai · Ref: Setkab RI."
+          },
+          {
+                    "id": "tg_medkom_025",
+                    "judul": "Retrieval Practice & Spaced Repetition (IDE-011) (KNT-2027-025)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-07-06",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Menjelaskan metode belajar efektif berbasis bukti: latihan menarik ulang ingatan (retrieval practice / testing effect) dan pengulangan berjarak (spaced repetition), yang jauh lebih kuat daripada sekadar membaca ulang catatan.\nFormat: Infografis · Status awal: Belum Dimulai · Ref: Retrieval Practice (2025) - PMC."
+          },
+          {
+                    "id": "tg_medkom_026",
+                    "judul": "Beda Sarjana Psikologi, Psikolog ber-SIPP, dan Psikiater (KNT-2027-026)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-07-11",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Meluruskan perbedaan peran, kewenangan, dan gelar antara Sarjana Psikologi (S.Psi.), Psikolog ber-SIPP (praktik klinis/konseling), dan Psikiater (dokter spesialis kedokteran jiwa yang dapat meresepkan obat). Momentum: HUT HIMPSI ke-68.\nTema: Etika & Profesi Psikologi · Status awal: Belum Dimulai · Ref: HIMPSI."
+          },
+          {
+                    "id": "tg_medkom_027",
+                    "judul": "Mengenali Tanda Stres pada Anak di Era Digital (KNT-2027-027)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-07-23",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Membantu orang tua dan pendamping mengenali tanda-tanda stres pada anak di era digital, termasuk pengaruh penggunaan gawai dan tekanan media sosial. Momentum: Hari Anak Nasional.\nTema: Perlindungan Anak · Status awal: Belum Dimulai · Ref: JDIH BPK."
+          },
+          {
+                    "id": "tg_medkom_028",
+                    "judul": "Expressive Writing Challenge 15 Menit (IDE-027) (KNT-2027-028)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-07-30",
+                    "status": "antrian",
+                    "prioritas": "rendah",
+                    "catatan": "Konten interaktif yang mengajak audiens mencoba tantangan menulis ekspresif (expressive writing ala James Pennebaker) selama 15 menit untuk membantu mengurai emosi dan menata pikiran.\nFormat: Story · Status awal: Belum Dimulai · Ref: APA Pennebaker."
+          },
+          {
+                    "id": "tg_medkom_029",
+                    "judul": "Impostor Phenomenon: Siklus & Solusi (IDE-018) (KNT-2027-029)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-08-05",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Membahas siklus impostor phenomenon (Clance & Imes), yakni kecenderungan meragukan kemampuan diri sendiri dan merasa pencapaian terjadi hanya karena kebetulan, beserta langkah mengatasinya.\nFormat: Carousel · Status awal: Belum Dimulai · Ref: StatPearls Imposter - NCBI."
+          },
+          {
+                    "id": "tg_medkom_030",
+                    "judul": "Mengenal Fase Emerging Adulthood Gen Z (IDE-009) (KNT-2027-030)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-08-12",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengenalkan fase emerging adulthood (konsep Arnett) beserta 5 ciri utamanya untuk membantu mahasiswa dan Gen Z memahami masa transisi menuju kedewasaan, karier, dan relasi. Momentum: Hari Remaja Internasional.\nFormat: Carousel · Status awal: Belum Dimulai · Ref: UN Youth Day / APA Monitor."
+          },
+          {
+                    "id": "tg_medkom_031",
+                    "judul": "Merdeka Secara Mental dari People-Pleasing (KNT-2027-031)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-08-17",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengajak audiens merdeka secara mental dari kebiasaan people-pleasing (terlalu mengutamakan keinginan orang lain hingga mengabaikan batas diri). Momentum: HUT ke-82 Kemerdekaan RI.\nTema: Agensi Diri · Status awal: Belum Dimulai · Ref: Kemensetneg RI."
+          },
+          {
+                    "id": "tg_medkom_032",
+                    "judul": "Doomscrolling & Dampaknya pada Kecemasan (IDE-025) (KNT-2027-032)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-08-26",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Mengupas kebiasaan terus menggulir berita buruk secara berulang (doomscrolling) dan dampaknya terhadap peningkatan kecemasan serta stres berdasarkan temuan meta-analisis 2026.\nFormat: Thread/X · Status awal: Belum Dimulai · Ref: Doomscrolling Meta-Analysis (2026) - PMC."
+          },
+          {
+                    "id": "tg_medkom_033",
+                    "judul": "Kenalan dengan Emotional Literacy (KNT-2027-033)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-09-08",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Mengenalkan emotional literacy, yaitu kemampuan mengenali, menamai, memahami, dan mengekspresikan emosi secara tepat dalam kehidupan sehari-hari. Momentum: Hari Aksara Internasional.\nTema: Psikoedukasi · Status awal: Belum Dimulai · Ref: UNESCO."
+          },
+          {
+                    "id": "tg_medkom_034",
+                    "judul": "Cara Menjadi Pendengar Aman (PFA) & Kanal Darurat (KNT-2027-034)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-09-10",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Panduan menjadi pendengar yang aman melalui prinsip Psychological First Aid (PFA) bagi orang yang sedang berada dalam krisis, lengkap dengan informasi kanal layanan darurat. Momentum: Hari Pencegahan Bunuh Diri Sedunia.\nTema: Psikologi klinis · Status awal: Belum Dimulai · Ref: WHO."
+          },
+          {
+                    "id": "tg_medkom_035",
+                    "judul": "Perdamaian Dimulai dari Regulasi Emosi (KNT-2027-035)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-09-21",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Menjelaskan bahwa sikap damai dan penyelesaian konflik sehat dalam masyarakat berawal dari kemampuan setiap individu mengelola amarah dan emosi. Momentum: Hari Perdamaian Internasional.\nTema: Psikologi sosial · Status awal: Belum Dimulai · Ref: UN Peace Day."
+          },
+          {
+                    "id": "tg_medkom_036",
+                    "judul": "Mitos Gaya Belajar Visual-Auditori-Kinestetik (IDE-020) (KNT-2027-036)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-09-28",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Meluruskan mitos populer tentang \"gaya belajar\" kaku (Visual, Auditori, Kinestetik) berdasarkan meta-analisis 2024 yang menunjukkan bukti sangat lemah bahwa belajar hanya sesuai satu tipe lebih efektif.\nFormat: Carousel · Status awal: Belum Dimulai · Ref: Learning Styles Meta-Analysis (2024) - PMC."
+          },
+          {
+                    "id": "tg_medkom_037",
+                    "judul": "Mencegah Kesepian pada Lansia (KNT-2027-037)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-10-01",
+                    "status": "antrian",
+                    "prioritas": "sedang",
+                    "catatan": "Membahas faktor pemicu kesepian pada kelompok lanjut usia (lansia) serta langkah sederhana keluarga/komunitas untuk menjaga keterhubungan sosial mereka. Momentum: Hari Lanjut Usia Internasional.\nTema: Gerontopsikologi · Status awal: Belum Dimulai · Ref: UN Older Persons."
+          },
+          {
+                    "id": "tg_medkom_038",
+                    "judul": "Mencegah Compassion Fatigue & Burnout Guru (KNT-2027-038)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-10-05",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengenalkan fenomena compassion fatigue dan burnout pada pendidik akibat tuntutan emosional saat mengajar, beserta strategi pencegahannya. Momentum: Hari Guru Sedunia.\nTema: Kesejahteraan Pendidik · Status awal: Belum Dimulai · Ref: UNESCO."
+          },
+          {
+                    "id": "tg_medkom_039",
+                    "judul": "Mitos vs Fakta ke Psikolog: Kapan Mencari Bantuan? (KNT-2027-039)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-10-10",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Membandingkan mitos vs fakta seputar berkonsultasi ke psikolog serta menjelaskan indikator kapan seseorang sebaiknya mulai mencari bantuan profesional. Momentum: Hari Kesehatan Jiwa Sedunia.\nTema: Mental health awareness · Status awal: Belum Dimulai · Ref: WHO."
+          },
+          {
+                    "id": "tg_medkom_040",
+                    "judul": "Mengelola Quarter-Life Crisis Menjadi Aksi Bermakna (KNT-2027-040)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-10-28",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Membantu anak muda memahami dan mengolah kebingungan arah hidup di usia 20-an (quarter-life crisis) menjadi langkah dan aksi yang lebih bermakna. Momentum: Hari Sumpah Pemuda.\nTema: Self-development · Status awal: Belum Dimulai · Ref: Kemenpora RI."
+          },
+          {
+                    "id": "tg_medkom_041",
+                    "judul": "Tanda Cyberbullying pada Anak & Pendampingan (KNT-2027-041)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-11-04",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengenalkan tanda-tanda perundungan siber (cyberbullying) pada anak serta langkah pendampingan yang aman oleh orang tua dan sekolah. Momentum: Hari Anti Perundungan di Sekolah.\nTema: Psikologi pendidikan · Status awal: Belum Dimulai · Ref: UNESCO."
+          },
+          {
+                    "id": "tg_medkom_042",
+                    "judul": "Sehat Fisik + Sehat Mental: Peran Olahraga & Tidur (KNT-2027-042)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-11-12",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Menjelaskan bagaimana kesehatan fisik dan mental saling memengaruhi, terutama peran olahraga teratur dan kualitas tidur dalam menjaga kestabilan suasana hati. Momentum: Hari Kesehatan Nasional.\nTema: Psikologi Kesehatan · Status awal: Belum Dimulai · Ref: Kemenkes RI."
+          },
+          {
+                    "id": "tg_medkom_043",
+                    "judul": "Mengapa Memvalidasi Perasaan Anak Itu Penting (KNT-2027-043)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-11-20",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Menguraikan alasan psikologis mengapa memvalidasi perasaan anak (mengakui emosinya tanpa menyepelekan) penting untuk membangun regulasi emosi dan rasa percaya diri mereka. Momentum: Hari Anak Sedunia.\nTema: Psikologi perkembangan · Status awal: Belum Dimulai · Ref: UN Children's Day."
+          },
+          {
+                    "id": "tg_medkom_044",
+                    "judul": "Stop Victim-Blaming pada Penyintas Kekerasan (KNT-2027-044)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-11-25",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Edukasi untuk menghentikan kebiasaan menyalahkan korban (victim-blaming) pada penyintas kekerasan serta menjelaskan dampaknya terhadap pemulihan trauma psikologis. Momentum: Hari Penghapusan Kekerasan terhadap Perempuan.\nTema: Psikologi Trauma · Status awal: Belum Dimulai · Ref: UN EVAW Day."
+          },
+          {
+                    "id": "tg_medkom_045",
+                    "judul": "Mengenal Ableism & Konten Ramah Disabilitas (KNT-2027-045)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-12-03",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Mengenalkan apa itu ableism (bias atau prasangka terhadap penyandang disabilitas) serta prinsip membuat konten media sosial yang lebih inklusif dan ramah aksesibilitas. Momentum: Hari Penyandang Disabilitas Internasional.\nTema: Inklusi & Aksesibilitas · Status awal: Belum Dimulai · Ref: UN Disabilities Day."
+          },
+          {
+                    "id": "tg_medkom_046",
+                    "judul": "Kesehatan Mental adalah Hak Asasi Manusia (KNT-2027-046)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-12-10",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Menjelaskan bahwa akses terhadap layanan dan perlindungan kesehatan mental merupakan bagian dari hak asasi manusia yang layak diperoleh setiap orang. Momentum: Hari Hak Asasi Manusia.\nTema: Mental health awareness · Status awal: Belum Dimulai · Ref: UN Human Rights."
+          },
+          {
+                    "id": "tg_medkom_047",
+                    "judul": "Ibu Juga Butuh Ruang Istirahat: Validasi Emosi (KNT-2027-047)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-12-22",
+                    "status": "antrian",
+                    "prioritas": "tinggi",
+                    "catatan": "Validasi emosi dan pesan bahwa seorang ibu juga membutuhkan ruang istirahat serta dukungan dari lingkungan agar tidak terjebak kelelahan emosional. Momentum: Hari Ibu.\nTema: Kesehatan Mental Ibu · Status awal: Belum Dimulai · Ref: Kemenkeu RI."
+          },
+          {
+                    "id": "tg_medkom_048",
+                    "judul": "Lagu Nostalgia, Humor Sehat & Gratitude Check-In (IDE-029) (KNT-2027-048)",
+                    "pic": "Tim Medkom",
+                    "tenggat": "2027-12-29",
+                    "status": "antrian",
+                    "prioritas": "rendah",
+                    "catatan": "Konten penutup tahun yang mengulas psikologi musik (musicking) dan lagu nostalgia sebagai cara regulasi emosi serta refleksi rasa syukur (gratitude check-in).\nFormat: Reels · Status awal: Belum Dimulai · Ref: Musicking & Emotion (2023) - PMC."
+          }
+];
         seedTasks.forEach((t) => {
-          if (!obj.tugas.some((x) => x && x.id === t.id)) {
+          const existing = obj.tugas.find((x) => x && x.id === t.id);
+          if (!existing) {
             obj.tugas.push({
               ...t,
               periodeId: pid,
               divisiId: "medkom",
               prokerId: pkId
             });
+          } else if (!existing.catatan || String(existing.catatan).startsWith("Status Sheet:")) {
+            existing.catatan = t.catatan;
           }
         });
         return obj;
@@ -2362,7 +2792,7 @@
                 </label>
                 <label class="field"><span class="field-label">Status</span>
                   <select class="control control-full" name="status">
-                    <option value="antrian" ${item.status === "antrian" ? "selected" : ""}>Antrian</option>
+                    <option value="antrian" ${item.status === "antrian" || item.status === "belum" ? "selected" : ""}>Antrian</option>
                     <option value="proses" ${item.status === "proses" ? "selected" : ""}>Berjalan</option>
                     <option value="selesai" ${item.status === "selesai" ? "selected" : ""}>Selesai</option>
                   </select>
@@ -2376,6 +2806,17 @@
                   <input class="control control-full" type="date" name="tenggat" value="${esc(item.tenggat)}" required />
                 </label>
               </div>
+              <label class="field"><span class="field-label">Prioritas</span>
+                <select class="control control-full" name="prioritas">
+                  <option value="" ${!item.prioritas ? "selected" : ""}>Standar</option>
+                  <option value="tinggi" ${item.prioritas === "tinggi" ? "selected" : ""}>Tinggi</option>
+                  <option value="sedang" ${item.prioritas === "sedang" ? "selected" : ""}>Sedang</option>
+                  <option value="rendah" ${item.prioritas === "rendah" ? "selected" : ""}>Rendah</option>
+                </select>
+              </label>
+              <label class="field"><span class="field-label">Deskripsi / detail tugas</span>
+                <textarea class="control control-full" name="catatan" style="min-height:86px;" placeholder="Tuliskan rincian tugas, momentum, kategori, atau referensi...">${esc(item.catatan || "")}</textarea>
+              </label>
               <div id="tg-err"></div>
             </form>
           `,
@@ -4709,9 +5150,17 @@ ${esc(rb.notulensi)}</div>` : ""}
 
       function renderTugasCard(t, today) {
         const lewat = isOverdue(t, today);
+        const isQueued = t.status === "antrian" || t.status === "belum";
         const label = t.status === "selesai" ? "Selesai" : lewat ? "Terlambat" : t.status === "proses" ? "Berjalan" : "Antrian";
         const tone = t.status === "selesai" ? "good" : lewat ? "bad" : t.status === "proses" ? "accent" : "neutral";
         const dl = deadlineLabel(t.tenggat, t.status === "selesai", today);
+        const prioBadge = t.prioritas === "tinggi"
+          ? `<span class="badge badge-bad" style="font-size:10.5px;">Prioritas Tinggi</span>`
+          : t.prioritas === "sedang"
+            ? `<span class="badge badge-warn" style="font-size:10.5px;">Prioritas Sedang</span>`
+            : t.prioritas === "rendah"
+              ? `<span class="badge badge-neutral" style="font-size:10.5px;">Prioritas Rendah</span>`
+              : "";
         return `
           <div class="item-card" style="padding:13px 14px;gap:9px;">
             <div class="item-top">
@@ -4719,11 +5168,15 @@ ${esc(rb.notulensi)}</div>` : ""}
                 <div style="font-weight:600;font-size:14px;${t.status === "selesai" ? "text-decoration:line-through;opacity:0.65;" : ""}">${esc(t.judul)}</div>
                 <div class="item-meta"><span>${esc(t.pic)}</span><span>•</span><span class="${dl.cls} tabular" style="font-weight:500;">${esc(dl.text)}</span></div>
               </div>
-              <span class="badge badge-${tone}">${label}</span>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+                <span class="badge badge-${tone}">${label}</span>
+                ${prioBadge}
+              </div>
             </div>
+            ${t.catatan ? `<div style="font-size:12px;line-height:1.48;color:var(--muted);background:var(--subtle);padding:8px 10px;border-radius:var(--radius-sm);white-space:pre-line;">${esc(t.catatan)}</div>` : ""}
             <div class="item-footer no-print" style="padding-top:8px;">
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                ${t.status === "antrian" ? `<button class="btn btn-secondary btn-sm" data-set-tugas="${esc(t.id)}" data-status="proses">Mulai</button>` : ""}
+                ${isQueued ? `<button class="btn btn-secondary btn-sm" data-set-tugas="${esc(t.id)}" data-status="proses">Mulai</button>` : ""}
                 ${t.status !== "selesai" ? `<button class="btn btn-primary btn-sm" data-set-tugas="${esc(t.id)}" data-status="selesai">Selesai</button>` : `<button class="btn btn-secondary btn-sm" data-set-tugas="${esc(t.id)}" data-status="antrian">Buka lagi</button>`}
               </div>
               <button class="btn btn-ghost btn-icon btn-sm" data-edit-tugas="${esc(t.id)}" aria-label="Edit">${ICONS.edit}</button>
