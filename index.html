@@ -1175,6 +1175,24 @@
     }
 
     
+    /* Pengumuman Cards */
+    .pg-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pg-card.penting {
+      border-left: 4px solid #dc2626;
+    }
+    .pg-card.unread {
+      border-color: var(--accent);
+      box-shadow: 0 2px 10px rgba(15, 118, 110, 0.08);
+    }
+
     /* Attendance Checklist & Anggota */
     .att-list {
       display: flex;
@@ -1581,6 +1599,7 @@
           keputusan: [],
           anggota: [],
           rapatBesar: [],
+          pengumuman: [],
           pins: { ...DEFAULT_PINS }
         };
       }
@@ -1596,6 +1615,7 @@
               if (!Array.isArray(parsed.keputusan)) parsed.keputusan = [];
               if (!Array.isArray(parsed.anggota)) parsed.anggota = [];
               if (!Array.isArray(parsed.rapatBesar)) parsed.rapatBesar = [];
+              if (!Array.isArray(parsed.pengumuman)) parsed.pengumuman = [];
               if (!parsed.pins || typeof parsed.pins !== 'object') parsed.pins = { ...DEFAULT_PINS };
               else parsed.pins = { ...DEFAULT_PINS, ...parsed.pins };
               if (!Array.isArray(parsed.periodeList) || !parsed.periodeList.length) {
@@ -1636,6 +1656,9 @@
             kehadiran: state.kehadiran,
             komunikasi: state.komunikasi || [],
             keputusan: state.keputusan || [],
+            anggota: state.anggota || [],
+            rapatBesar: state.rapatBesar || [],
+            pengumuman: state.pengumuman || [],
             pins: state.pins || { ...DEFAULT_PINS },
             updatedAt: serverTimestamp(),
             updatedBy: chatProfile ? chatProfile.name : "Pengurus"
@@ -1673,6 +1696,7 @@
             keputusan: Array.isArray(remote.keputusan) ? remote.keputusan : [],
             anggota: Array.isArray(remote.anggota) ? remote.anggota : [],
             rapatBesar: Array.isArray(remote.rapatBesar) ? remote.rapatBesar : [],
+            pengumuman: Array.isArray(remote.pengumuman) ? remote.pengumuman : [],
             pins: (remote.pins && typeof remote.pins === 'object') ? { ...DEFAULT_PINS, ...remote.pins } : (state.pins || { ...DEFAULT_PINS })
           };
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -3549,6 +3573,167 @@
         });
       }
 
+      function unreadPengumumanCount() {
+        if (!authRole) return 0;
+        const list = (state.pengumuman || []);
+        if (isBphUser()) return 0;
+        return list.filter((p) => !Array.isArray(p.readBy) || !p.readBy.includes(authRole)).length;
+      }
+
+      function markAllPengumumanRead() {
+        if (!authRole || isBphUser()) return;
+        const list = state.pengumuman || [];
+        let changed = false;
+        const next = list.map((p) => {
+          const readers = Array.isArray(p.readBy) ? p.readBy : [];
+          if (!readers.includes(authRole)) {
+            changed = true;
+            return { ...p, readBy: [...readers, authRole] };
+          }
+          return p;
+        });
+        if (changed) {
+          state.pengumuman = next;
+          saveState();
+        }
+      }
+
+      function openPengumumanModal(existing) {
+        const isEdit = Boolean(existing);
+        const item = existing || { judul: "", isi: "", prioritas: "biasa", tanggal: todayISO() };
+        openModal({
+          title: isEdit ? "Edit Pengumuman" : "Buat Pengumuman Baru",
+          description: "Pengumuman otomatis tampil di semua divisi secara real-time.",
+          bodyHtml: `
+            <form id="pg-form" style="display:flex;flex-direction:column;gap:12px;">
+              <label class="field"><span class="field-label">Judul pengumuman</span>
+                <input class="control control-full" name="judul" value="${esc(item.judul)}" placeholder="Contoh: Pengumpulan LPJ Kegiatan Bulan Ini" required />
+              </label>
+              <div class="field-row">
+                <label class="field"><span class="field-label">Prioritas</span>
+                  <select class="control control-full" name="prioritas">
+                    <option value="biasa" ${item.prioritas !== "penting" ? "selected" : ""}>Informasi Biasa</option>
+                    <option value="penting" ${item.prioritas === "penting" ? "selected" : ""}>Penting / Mendesak</option>
+                  </select>
+                </label>
+                <label class="field"><span class="field-label">Tanggal</span>
+                  <input class="control control-full" type="date" name="tanggal" value="${esc(item.tanggal || todayISO())}" required />
+                </label>
+              </div>
+              <label class="field"><span class="field-label">Isi pengumuman</span>
+                <textarea class="control control-full" name="isi" style="min-height:110px;" placeholder="Tuliskan detail pengumuman untuk seluruh divisi..." required>${esc(item.isi)}</textarea>
+              </label>
+              <div id="pg-err"></div>
+            </form>
+          `,
+          footerHtml: `
+            ${isEdit ? `<button class="btn btn-danger" id="pg-del" style="margin-right:auto;">${ICONS.trash} Hapus</button>` : ""}
+            <button class="btn btn-secondary" id="pg-cancel">Batal</button>
+            <button class="btn btn-primary" id="pg-save">${isEdit ? "Simpan Perubahan" : "Terbitkan Pengumuman"}</button>
+          `,
+          onMount: () => {
+            document.getElementById("pg-cancel").addEventListener("click", closeModal);
+            if (isEdit) {
+              document.getElementById("pg-del").addEventListener("click", () => {
+                confirmAction({
+                  title: "Hapus pengumuman?",
+                  message: `Pengumuman "${existing.judul}" akan dihapus dari semua divisi.`,
+                  onConfirm: () => {
+                    state.pengumuman = (state.pengumuman || []).filter((p) => p.id !== existing.id);
+                    saveState(); render(); toast("Pengumuman dihapus");
+                  }
+                });
+              });
+            }
+            document.getElementById("pg-save").addEventListener("click", () => {
+              const f = document.getElementById("pg-form");
+              const judul = f.judul.value.trim();
+              const isi = f.isi.value.trim();
+              if (judul.length < 3 || isi.length < 3) {
+                document.getElementById("pg-err").innerHTML = '<div class="form-error">Judul dan isi pengumuman wajib diisi.</div>';
+                return;
+              }
+              const payload = {
+                judul,
+                isi,
+                prioritas: f.prioritas.value,
+                tanggal: f.tanggal.value || todayISO(),
+                author: (chatProfile && chatProfile.name) || "BPH HIMAPSI"
+              };
+              if (!Array.isArray(state.pengumuman)) state.pengumuman = [];
+              if (isEdit) {
+                state.pengumuman = state.pengumuman.map((p) => (p.id === existing.id ? { ...p, ...payload } : p));
+                toast("Pengumuman diperbarui", "success");
+              } else {
+                state.pengumuman.unshift({ id: uid("pg"), ...payload, ts: Date.now(), readBy: ["bph"] });
+                if (typeof triggerPushNotification === "function") {
+                  triggerPushNotification("umum", `${judul} — ${isi.slice(0, 90)}`);
+                }
+                toast("Pengumuman diterbitkan ke semua divisi", "success");
+              }
+              saveState(); closeModal(); render();
+            });
+          }
+        });
+      }
+
+      function renderPengumumanWorkspace() {
+        const list = [...(state.pengumuman || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        const notifOk = ("Notification" in window) && Notification.permission === "granted";
+        return `
+          <div class="filter-bar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-accent tabular">${list.length} pengumuman</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+                <span class="status-dot ${fbRuntime.connected ? "online" : "local"}"></span>
+                ${fbRuntime.connected ? "Terkoneksi real-time ke semua divisi" : "Mode lokal"}
+              </span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;" class="no-print">
+              <button class="btn btn-secondary btn-sm" id="btn-chat-notif">${ICONS.bell} ${notifOk ? "Notif Aktif" : "Aktifkan Notif"}</button>
+              ${isBphUser() ? `<button class="btn btn-primary btn-sm" id="btn-add-pg">${ICONS.plus} Buat Pengumuman</button>` : ""}
+            </div>
+          </div>
+          ${list.length === 0 ? `
+            <div class="empty-state">
+              <div class="empty-icon">${ICONS.megaphone || ICONS.bell}</div>
+              <h3>Belum ada pengumuman</h3>
+              <p>${isBphUser() ? "Buat pengumuman pertama agar langsung tampil di dashboard semua divisi." : "Pengumuman resmi dari BPH akan tampil otomatis di halaman ini."}</p>
+              ${isBphUser() ? `<button class="btn btn-primary btn-sm" id="empty-add-pg">${ICONS.plus} Buat Pengumuman Pertama</button>` : ""}
+            </div>
+          ` : `
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              ${list.map((p) => {
+                const isPenting = p.prioritas === "penting";
+                const readers = Array.isArray(p.readBy) ? p.readBy.filter((r) => r && r !== "bph") : [];
+                return `
+                  <article class="pg-card ${isPenting ? "penting" : ""}">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+                      <div style="min-width:0;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                          <h3 style="margin:0;font-size:16px;font-weight:700;">${esc(p.judul)}</h3>
+                          ${isPenting ? `<span class="badge badge-bad">Penting</span>` : `<span class="badge badge-neutral">Info</span>`}
+                        </div>
+                        <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+                          ${esc(p.author || "BPH HIMAPSI")} · ${formatTanggal(p.tanggal || todayISO())}
+                        </div>
+                      </div>
+                      ${isBphUser() ? `<button class="btn btn-ghost btn-icon btn-sm no-print" data-edit-pg="${esc(p.id)}" aria-label="Edit pengumuman">${ICONS.edit}</button>` : ""}
+                    </div>
+                    <p style="margin:4px 0 0;font-size:13.5px;line-height:1.55;white-space:pre-line;color:var(--fg);">${esc(p.isi)}</p>
+                    ${isBphUser() ? `
+                      <div style="font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:4px;">
+                        Dibaca oleh divisi: <strong>${readers.length ? readers.map((r) => r.toUpperCase()).join(", ") : "Belum ada"}</strong>
+                      </div>
+                    ` : ""}
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          `}
+        `;
+      }
+
       function renderChatWorkspace() {
         const chObj = CHAT_CHANNELS.find((c) => c.id === ui.chatChannel) || CHAT_CHANNELS[0];
         const msgs = getActiveMessages();
@@ -4698,8 +4883,7 @@ ${esc(rb.notulensi)}</div>` : ""}
               ["tugas", "Tugas", tgAll.length],
               ["anggaran", "Anggaran", null],
               ["anggota", "Anggota", anggotaDivisi(div.id).length],
-              ["rapat", "Rapat", hdAll.length],
-              ["chat", "Chat Divisi", null]
+              ["rapat", "Rapat", hdAll.length]
             ].map(([id, lbl, count]) => `
               <button class="subtab-btn ${ui.tab === id ? "active" : ""}" data-tab="${id}" role="tab">
                 ${lbl}
@@ -4796,13 +4980,13 @@ ${esc(rb.notulensi)}</div>` : ""}
         const focusId = activeEl && activeEl.id ? activeEl.id : null;
         const selStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
 
-        const pageTitle = isAll ? "Semua Divisi" : isBph ? "Ruang BPH" : isChat ? "Chat Koordinasi" : `Divisi ${activeDiv.singkatan}`;
+        const pageTitle = isAll ? "Semua Divisi" : isBph ? "Ruang BPH" : isChat ? "Pengumuman" : `Divisi ${activeDiv.singkatan}`;
         const pageSub = isAll
           ? `${state.profil.nama} · ${state.profil.kampus}`
           : isBph
             ? "Diplomasi, log koordinasi, dan kesepakatan antar divisi"
             : isChat
-              ? "Ruang koordinasi & obrolan per divisi"
+              ? "Papan pengumuman resmi BPH yang terkoneksi ke semua divisi"
               : `${state.profil.singkatan} · Periode ${currentPeriodeLabel()}`;
 
         document.getElementById("app").innerHTML = `
@@ -4826,8 +5010,9 @@ ${esc(rb.notulensi)}</div>` : ""}
                 <span>Ruang BPH</span>
               </button>` : ""}
               <button class="nav-btn ${isChat ? "active" : ""}" data-scope="chat">
-                ${ICONS.message}
-                <span>Chat</span>
+                ${ICONS.megaphone || ICONS.bell}
+                <span>Pengumuman</span>
+                ${unreadPengumumanCount() > 0 ? `<span class="nav-score tabular" style="background:#dc2626;color:#fff;padding:1px 6px;border-radius:999px;font-size:10.5px;">${unreadPengumumanCount()}</span>` : ""}
               </button>
               <div class="nav-section-label">${isBphUser() ? "Divisi" : "Divisi Anda"}</div>
               ${state.divisi.filter((d) => isBphUser() || d.id === authRole).map((d) => {
@@ -4874,12 +5059,12 @@ ${esc(rb.notulensi)}</div>` : ""}
               </div>
             </header>
             <main class="content">
-              ${isAll ? renderAllOverview(today) : isBph ? renderBphWorkspace(today) : isChat ? renderChatWorkspace() : renderDivisionWorkspace(activeDiv, today)}
+              ${isAll ? renderAllOverview(today) : isBph ? renderBphWorkspace(today) : isChat ? renderPengumumanWorkspace() : renderDivisionWorkspace(activeDiv, today)}
             </main>
           </div>
 
           <nav class="mobile-nav no-print" aria-label="Pilih divisi seluler">
-            <button class="mobile-nav-btn ${isAll ? "active" : ""}" data-scope="all">${ICONS.grid}<span>Semua</span></button>${isBphUser() ? `<button class="mobile-nav-btn ${isBph ? "active" : ""}" data-scope="bph">${ICONS.shield}<span>BPH</span></button>` : ""}<button class="mobile-nav-btn ${isChat ? "active" : ""}" data-scope="chat">${ICONS.message}<span>Chat</span></button>
+            <button class="mobile-nav-btn ${isAll ? "active" : ""}" data-scope="all">${ICONS.grid}<span>Semua</span></button>${isBphUser() ? `<button class="mobile-nav-btn ${isBph ? "active" : ""}" data-scope="bph">${ICONS.shield}<span>BPH</span></button>` : ""}<button class="mobile-nav-btn ${isChat ? "active" : ""}" data-scope="chat">${ICONS.megaphone || ICONS.bell}<span>Pengumuman</span></button>
             ${state.divisi.filter((d) => isBphUser() || d.id === authRole).map((d) => `
               <button class="mobile-nav-btn ${ui.activeScope === d.id ? "active" : ""}" data-scope="${esc(d.id)}">
                 ${DIV_ICON_MAP[d.id] || ICONS.users}
@@ -4906,6 +5091,7 @@ ${esc(rb.notulensi)}</div>` : ""}
         document.querySelectorAll("[data-scope]").forEach((btn) => {
           btn.addEventListener("click", () => {
             ui.activeScope = btn.dataset.scope;
+            if (ui.activeScope === "chat") markAllPengumumanRead();
             ui.tab = "ringkasan";
             ui.prokerFilter = "semua";
             ui.tugasFilter = "semua";
@@ -5174,6 +5360,14 @@ ${esc(rb.notulensi)}</div>` : ""}
           else if (fbConfig && !fbRuntime.connecting && !fbRuntime.error) initFirebaseIfConfigured();
         }
 
+        const addPg = document.getElementById("btn-add-pg");
+        if (addPg) addPg.addEventListener("click", () => openPengumumanModal(null));
+        const emptyPg = document.getElementById("empty-add-pg");
+        if (emptyPg) emptyPg.addEventListener("click", () => openPengumumanModal(null));
+        document.querySelectorAll("[data-edit-pg]").forEach((b) => b.addEventListener("click", () => {
+          const pg = (state.pengumuman || []).find((x) => x.id === b.dataset.editPg);
+          if (pg) openPengumumanModal(pg);
+        }));
         const addRb = document.getElementById("btn-add-rb");
         if (addRb) addRb.addEventListener("click", () => openRapatBesarModal(null));
         const emptyRb = document.getElementById("empty-add-rb");
