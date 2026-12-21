@@ -1481,6 +1481,20 @@
       .content { max-width: 100%; padding: 12px 0; }
       .card, .kpi-card, .item-card { box-shadow: none; break-inside: avoid; border-color: #ccc; }
     }
+
+    /* Foto bukti rapat */
+    .foto-picker-box { border: 1px dashed var(--line-strong, var(--line)); background: var(--subtle); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .foto-picker-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .foto-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .foto-thumb-wrap { position: relative; width: 76px; height: 76px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); flex-shrink: 0; }
+    .foto-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+    .foto-del-btn { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 999px; border: none; background: rgba(15,23,42,0.78); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .foto-del-btn:hover { background: #dc2626; }
+    .foto-lightbox { position: fixed; inset: 0; z-index: 9999; background: rgba(2,6,23,0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; gap: 12px; }
+    .foto-lightbox img { max-width: 94vw; max-height: 82vh; border-radius: 10px; object-fit: contain; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+    .foto-lightbox-bar { display: flex; align-items: center; gap: 12px; color: #f8fafc; font-size: 13px; max-width: 94vw; }
+    .foto-lightbox-close { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+    .foto-lightbox-close:hover { background: rgba(255,255,255,0.28); }
   </style>
 </head>
 <body>
@@ -2973,12 +2987,175 @@
         });
       }
 
+const MAX_FOTO_RAPAT = 4;
+
+      function compressMeetingPhoto(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            reject(new Error("File harus berupa gambar (JPG/PNG/WebP)."));
+            return;
+          }
+          if (file.size > 10 * 1024 * 1024) {
+            reject(new Error("Ukuran foto maksimal 10 MB."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("Gagal membaca file foto."));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Format foto tidak dapat diproses."));
+            img.onload = () => {
+              const MAX_SIDE = 900;
+              let w = img.width;
+              let h = img.height;
+              if (w > MAX_SIDE || h > MAX_SIDE) {
+                if (w >= h) { h = Math.round(h * (MAX_SIDE / w)); w = MAX_SIDE; }
+                else { w = Math.round(w * (MAX_SIDE / h)); h = MAX_SIDE; }
+              }
+              const canvas = document.createElement("canvas");
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.62);
+              resolve(dataUrl);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function buildFotoPickerHtml(prefix, fotos) {
+        const list = Array.isArray(fotos) ? fotos : [];
+        return `
+          <div class="field">
+            <span class="field-label">Foto bukti rapat (opsional, maks. ${MAX_FOTO_RAPAT} foto)</span>
+            <div class="foto-picker-box">
+              <div class="foto-picker-top">
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;margin:0;">
+                  + Pilih / Ambil Foto
+                  <input type="file" id="${prefix}-foto-input" accept="image/*" multiple style="display:none;" />
+                </label>
+                <span style="font-size:11.5px;color:var(--muted);" id="${prefix}-foto-count">${list.length}/${MAX_FOTO_RAPAT} foto (dikompres otomatis)</span>
+              </div>
+              <div class="foto-grid" id="${prefix}-foto-preview">
+                ${list.map((src, i) => `
+                  <div class="foto-thumb-wrap">
+                    <img src="${esc(src)}" alt="Bukti rapat ${i + 1}" data-zoom-foto="${esc(src)}" data-zoom-cap="Foto bukti rapat ${i + 1}" />
+                    <button type="button" class="foto-del-btn" data-rm-foto="${prefix}" data-rm-idx="${i}" title="Hapus foto">&times;</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function bindFotoPicker(prefix, fotosState) {
+        const input = document.getElementById(`${prefix}-foto-input`);
+        const preview = document.getElementById(`${prefix}-foto-preview`);
+        const countEl = document.getElementById(`${prefix}-foto-count`);
+        const renderPreview = () => {
+          if (countEl) countEl.textContent = `${fotosState.length}/${MAX_FOTO_RAPAT} foto (dikompres otomatis)`;
+          if (!preview) return;
+          preview.innerHTML = fotosState.map((src, i) => `
+            <div class="foto-thumb-wrap">
+              <img src="${esc(src)}" alt="Bukti rapat ${i + 1}" data-zoom-foto="${esc(src)}" data-zoom-cap="Foto bukti rapat ${i + 1}" />
+              <button type="button" class="foto-del-btn" data-rm-foto="${prefix}" data-rm-idx="${i}" title="Hapus foto">&times;</button>
+            </div>
+          `).join("");
+          preview.querySelectorAll(`[data-rm-foto="${prefix}"]`).forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = Number(btn.dataset.rmIdx);
+              if (Number.isInteger(idx) && idx >= 0 && idx < fotosState.length) {
+                fotosState.splice(idx, 1);
+                renderPreview();
+              }
+            });
+          });
+        };
+        if (input) {
+          input.addEventListener("change", async () => {
+            const files = Array.from(input.files || []);
+            if (!files.length) return;
+            for (const file of files) {
+              if (fotosState.length >= MAX_FOTO_RAPAT) {
+                toast(`Maksimal ${MAX_FOTO_RAPAT} foto per rapat`, "warn");
+                break;
+              }
+              try {
+                const compressed = await compressMeetingPhoto(file);
+                fotosState.push(compressed);
+              } catch (err) {
+                toast(err.message || "Gagal memproses foto", "error");
+              }
+            }
+            input.value = "";
+            renderPreview();
+          });
+        }
+        renderPreview();
+      }
+
+      function renderFotoThumbs(fotos, captionBase) {
+        const list = Array.isArray(fotos) ? fotos.filter(Boolean) : [];
+        if (!list.length) return "";
+        const cap = captionBase || "Foto bukti rapat";
+        return `
+          <div style="margin-top:6px;">
+            <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:3px;">Bukti Foto (${list.length}):</div>
+            <div class="foto-grid">
+              ${list.map((src, i) => `
+                <div class="foto-thumb-wrap" style="width:68px;height:68px;">
+                  <img src="${esc(src)}" alt="Bukti ${i + 1} - ${esc(cap)}" data-zoom-foto="${esc(src)}" data-zoom-cap="${esc(cap)} — Foto ${i + 1}" />
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function openFotoLightbox(src, caption) {
+        const old = document.getElementById("foto-lightbox-el");
+        if (old) old.remove();
+        const el = document.createElement("div");
+        el.id = "foto-lightbox-el";
+        el.className = "foto-lightbox";
+        el.innerHTML = `
+          <img src="${esc(src)}" alt="${esc(caption || "Foto bukti rapat")}" />
+          <div class="foto-lightbox-bar">
+            <span>${esc(caption || "Foto bukti rapat")}</span>
+            <button type="button" class="foto-lightbox-close" id="foto-lightbox-close">Tutup</button>
+          </div>
+        `;
+        document.body.appendChild(el);
+        const closeLb = () => el.remove();
+        el.addEventListener("click", (e) => { if (e.target === el) closeLb(); });
+        el.querySelector("#foto-lightbox-close").addEventListener("click", closeLb);
+      }
+
+      if (!window.__himapsiZoomBound) {
+        window.__himapsiZoomBound = true;
+        document.addEventListener("click", (e) => {
+          const img = e.target.closest("[data-zoom-foto]");
+          if (img) {
+            e.preventDefault();
+            e.stopPropagation();
+            openFotoLightbox(img.dataset.zoomFoto, img.dataset.zoomCap);
+          }
+        });
+      }
+
       function openRapatBesarModal(existing) {
         const isEdit = Boolean(existing);
         const item = existing || {
           agenda: "", tanggal: todayISO(), tempat: "", notulensi: "", absensi: {}
         };
         const absState = { ...(item.absensi || {}) };
+        const fotosState = Array.isArray(item.fotos) ? [...item.fotos] : [];
         const allMembers = state.anggota || [];
         allMembers.forEach((m) => { if (!absState[m.id]) absState[m.id] = "hadir"; });
 
@@ -3042,6 +3219,7 @@
               <label class="field"><span class="field-label">Notulensi rapat besar</span>
                 <textarea class="control control-full" name="notulensi" style="min-height:95px;" placeholder="Tuliskan hasil pembahasan, keputusan, dan tindak lanjut untuk semua divisi...">${esc(item.notulensi || "")}</textarea>
               </label>
+              ${buildFotoPickerHtml("rb", fotosState)}
               <div id="rb-err"></div>
             </form>
           `,
@@ -3065,6 +3243,7 @@
               });
             };
             bindAtt();
+            bindFotoPicker("rb", fotosState);
             const allH = document.getElementById("rb-all-hadir");
             if (allH) allH.addEventListener("click", () => {
               allMembers.forEach((m) => { absState[m.id] = "hadir"; });
@@ -3106,7 +3285,8 @@
                 tanggal: f.tanggal.value || todayISO(),
                 tempat: f.tempat.value.trim(),
                 notulensi: f.notulensi.value.trim(),
-                absensi: { ...absState }
+                absensi: { ...absState },
+                fotos: [...fotosState]
               };
               if (!Array.isArray(state.rapatBesar)) state.rapatBesar = [];
               if (isEdit) {
@@ -3132,6 +3312,7 @@
           hadir: 0, total: (divObj && divObj.anggota > 0) ? divObj.anggota : 10, catatan: "", absensi: {}
         };
         const absState = { ...(item.absensi || {}) };
+        const fotosState = Array.isArray(item.fotos) ? [...item.fotos] : [];
         let members = anggotaDivisi(divId);
         members.forEach((m) => { if (!absState[m.id]) absState[m.id] = "hadir"; });
 
@@ -3200,6 +3381,7 @@
               <label class="field"><span class="field-label">Notulensi / catatan rapat (opsional)</span>
                 <textarea class="control control-full" name="catatan" placeholder="Poin penting rapat atau tindak lanjut...">${esc(item.catatan || "")}</textarea>
               </label>
+              ${buildFotoPickerHtml("hd", fotosState)}
               <div id="hd-err"></div>
             </form>
           `,
@@ -3243,6 +3425,7 @@
               });
             };
             bindHdAtt();
+            bindFotoPicker("hd", fotosState);
             const divSel = document.querySelector("#hd-form select[name='divisiId']");
             if (divSel) divSel.addEventListener("change", () => {
               document.getElementById("hd-att-wrap").innerHTML = buildAttSection(divSel.value);
@@ -3293,7 +3476,8 @@
                 divisiId: targetDiv, agenda,
                 tanggal: f.tanggal.value || todayISO(),
                 hadir, total, catatan: f.catatan.value.trim(),
-                absensi: savedAbs
+                absensi: savedAbs,
+                fotos: [...fotosState]
               };
               if (isEdit) {
                 state.kehadiran = state.kehadiran.map((k) => (k.id === existing.id ? { ...k, ...payload } : k));
@@ -4839,6 +5023,7 @@
                       </div>
                       ${rb.notulensi ? `<div style="font-size:13px;color:var(--fg);background:var(--subtle);padding:10px 12px;border-radius:var(--radius-sm);white-space:pre-line;"><strong>Notulensi:</strong>
 ${esc(rb.notulensi)}</div>` : ""}
+                      ${renderFotoThumbs(rb.fotos, rb.agenda)}
                     </div>
                   `;
                 }).join("")}
@@ -5475,6 +5660,7 @@ ${esc(rb.notulensi)}</div>` : ""}
                               <div style="font-weight:600;">${esc(k.agenda)}</div>
                               ${extraChips}
                               ${k.catatan ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;white-space:pre-line;">${esc(k.catatan)}</div>` : ""}
+                              ${renderFotoThumbs(k.fotos, k.agenda)}
                             </td>
                             <td class="num-col tabular">${k.hadir}/${k.total}</td>
                             <td class="num-col tabular"><span class="badge badge-${toneClass(pct)}">${pct}%</span></td>
@@ -5522,6 +5708,7 @@ ${esc(rb.notulensi)}</div>` : ""}
                         ` : ""}
                         ${rb.notulensi ? `<div style="font-size:12.5px;color:var(--fg);background:var(--subtle);padding:9px 11px;border-radius:var(--radius-sm);white-space:pre-line;"><strong>Notulensi:</strong>
 ${esc(rb.notulensi)}</div>` : ""}
+                        ${renderFotoThumbs(rb.fotos, rb.agenda)}
                       </div>
                     `;
                   }).join("")}
