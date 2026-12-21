@@ -1552,10 +1552,9 @@
             singkatan: "HIMAPSI",
             kampus: "Fakultas Psikologi"
           },
-          periodeId: "2026-2027-gasal",
+          periodeId: "2026-2027",
           periodeList: [
-            { id: "2026-2027-gasal", label: "Gasal 2026/2027" },
-            { id: "2026-2027-genap", label: "Genap 2026/2027" }
+            { id: "2026-2027", label: "Periode 2026/2027" }
           ],
           bobot: { ...DEFAULT_BOBOT },
           divisi: [
@@ -1600,8 +1599,23 @@
           anggota: [],
           rapatBesar: [],
           pengumuman: [],
+          activityLogs: [],
           pins: { ...DEFAULT_PINS }
         };
+      }
+
+      function migrateSinglePeriod(obj) {
+        if (!obj || typeof obj !== "object") return obj;
+        const TARGET_ID = "2026-2027";
+        const isOld = (pid) => pid === "2026-2027-gasal" || pid === "2026-2027-genap" || !pid;
+        obj.periodeId = isOld(obj.periodeId) ? TARGET_ID : obj.periodeId;
+        obj.periodeList = [{ id: TARGET_ID, label: "Periode 2026/2027" }];
+        ["proker", "tugas", "kehadiran", "komunikasi", "keputusan", "rapatBesar", "activityLogs"].forEach((key) => {
+          if (Array.isArray(obj[key])) {
+            obj[key] = obj[key].map((item) => (item && isOld(item.periodeId) ? { ...item, periodeId: TARGET_ID } : item));
+          }
+        });
+        return obj;
       }
 
       function loadState() {
@@ -1616,12 +1630,13 @@
               if (!Array.isArray(parsed.anggota)) parsed.anggota = [];
               if (!Array.isArray(parsed.rapatBesar)) parsed.rapatBesar = [];
               if (!Array.isArray(parsed.pengumuman)) parsed.pengumuman = [];
+              if (!Array.isArray(parsed.activityLogs)) parsed.activityLogs = [];
               if (!parsed.pins || typeof parsed.pins !== 'object') parsed.pins = { ...DEFAULT_PINS };
               else parsed.pins = { ...DEFAULT_PINS, ...parsed.pins };
               if (!Array.isArray(parsed.periodeList) || !parsed.periodeList.length) {
                 parsed.periodeList = createEmptyState().periodeList;
               }
-              return parsed;
+              return migrateSinglePeriod(parsed);
             }
           }
         } catch (e) {}
@@ -1642,12 +1657,20 @@
         }
       }
 
+      let _syncRetries = 0;
       async function pushStateToFirestore() {
-        if (!fbRuntime.connected || !fbRuntime.db || !fbRuntime.mod) return;
+        if (!fbRuntime.connected || !fbRuntime.db || !fbRuntime.mod) {
+          fbRuntime.syncStatus = "offline";
+          return;
+        }
+        fbRuntime.syncStatus = "saving";
         try {
           const { doc, setDoc, serverTimestamp } = fbRuntime.mod;
+          const nowMs = Date.now();
+          state.updatedAtClient = nowMs;
           const payload = {
             profil: state.profil,
+            periodeId: state.periodeId,
             periodeList: state.periodeList,
             bobot: state.bobot,
             divisi: state.divisi,
@@ -1659,14 +1682,45 @@
             anggota: state.anggota || [],
             rapatBesar: state.rapatBesar || [],
             pengumuman: state.pengumuman || [],
+            activityLogs: (state.activityLogs || []).slice(0, 300),
             pins: state.pins || { ...DEFAULT_PINS },
+            updatedAtClient: nowMs,
             updatedAt: serverTimestamp(),
             updatedBy: chatProfile ? chatProfile.name : "Pengurus"
           };
           await setDoc(doc(fbRuntime.db, "himapsi_state", "main"), payload);
+          fbRuntime.syncStatus = "synced";
+          fbRuntime.lastSyncAt = nowMs;
+          _syncRetries = 0;
         } catch (err) {
-          // Silent retry on next edit; keeps offline cache safe
+          fbRuntime.syncStatus = "error";
+          console.warn("Firestore sync error:", err);
+          if (_syncRetries < 2) {
+            _syncRetries++;
+            setTimeout(() => pushStateToFirestore(), 2500 * _syncRetries);
+          } else {
+            toast("Gagal sinkronisasi ke cloud. Data tetap aman sementara di perangkat ini.", "error");
+          }
         }
+      }
+
+      function logActivity(action, entity, detail, divisiId) {
+        try {
+          if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+          const entry = {
+            id: uid("log"),
+            ts: Date.now(),
+            user: (chatProfile && chatProfile.name) || (authRole === "bph" ? "Admin BPH" : (authRole || "Pengurus").toUpperCase()),
+            role: authRole || "system",
+            divisiId: divisiId || (authRole && authRole !== "bph" ? authRole : "bph"),
+            action: String(action || "UBAH"),
+            entity: String(entity || "Data"),
+            detail: String(detail || "").slice(0, 180),
+            periodeId: state.periodeId
+          };
+          state.activityLogs.unshift(entry);
+          if (state.activityLogs.length > 300) state.activityLogs = state.activityLogs.slice(0, 300);
+        } catch (e) {}
       }
 
       function subscribeAppState() {
@@ -1696,9 +1750,13 @@
             keputusan: Array.isArray(remote.keputusan) ? remote.keputusan : [],
             anggota: Array.isArray(remote.anggota) ? remote.anggota : [],
             rapatBesar: Array.isArray(remote.rapatBesar) ? remote.rapatBesar : [],
+            periodeId: remote.periodeId || state.periodeId,
             pengumuman: Array.isArray(remote.pengumuman) ? remote.pengumuman : [],
+            activityLogs: Array.isArray(remote.activityLogs) ? remote.activityLogs : (state.activityLogs || []),
+            updatedAtClient: remote.updatedAtClient || Date.now(),
             pins: (remote.pins && typeof remote.pins === 'object') ? { ...DEFAULT_PINS, ...remote.pins } : (state.pins || { ...DEFAULT_PINS })
           };
+          state = migrateSinglePeriod(state);
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           _applyingRemote = false;
           if (!document.getElementById("modal-root").innerHTML.trim()) {
@@ -1879,18 +1937,29 @@
         const hadirRaw = hd.length ? avg(hd.map(hadirPersen)) : 0;
         const dana = pk.map(skorDana).filter((n) => n !== null);
         const anggaranNetral = dana.length === 0;
-        const anggaranRaw = anggaranNetral ? 70 : avg(dana);
+        const anggaranRaw = anggaranNetral ? 0 : avg(dana);
+
+        // Hitung hanya indikator yang memiliki data agar tidak memberi nilai semu (70)
+        const parts = [];
+        if (pk.length > 0) parts.push({ val: capaianRaw, w: W.capaian });
+        if (tg.length > 0) parts.push({ val: tugasRaw, w: W.tugas });
+        if (hd.length > 0) parts.push({ val: hadirRaw, w: W.hadir });
+        if (!anggaranNetral) parts.push({ val: anggaranRaw, w: W.anggaran });
+        const totalAvailW = parts.reduce((s, p) => s + p.w, 0);
+        const skorObjektif = totalAvailW > 0
+          ? Math.round(parts.reduce((s, p) => s + p.val * (p.w / totalAvailW), 0))
+          : 0;
 
         return {
           divisiId,
           hasData,
-          skor: hasData
-            ? Math.round(capaianRaw * W.capaian + tugasRaw * W.tugas + hadirRaw * W.hadir + anggaranRaw * W.anggaran)
-            : 0,
+          indikatorAktif: parts.length,
+          dataLengkap: parts.length === 4,
+          skor: hasData ? skorObjektif : 0,
           capaian: Math.round(capaianRaw),
           tugas: Math.round(tugasRaw),
           hadir: Math.round(hadirRaw),
-          anggaran: hasData ? Math.round(anggaranRaw) : 0,
+          anggaran: !anggaranNetral ? Math.round(anggaranRaw) : 0,
           anggaranNetral,
           jumlahProker: pk.length,
           prokerSelesai: pk.filter((i) => i.status === "selesai").length,
@@ -2410,6 +2479,7 @@
               } else {
                 state.anggota.push({ id: uid("ang"), ...payload });
                 syncDivisiAnggotaCount(targetDiv);
+                logActivity("TAMBAH", "Anggota", payload.nama, targetDiv);
                 toast("Anggota ditambahkan", "success");
               }
               saveState(); closeModal(); render();
@@ -2559,6 +2629,7 @@
                 toast("Rapat besar diperbarui", "success");
               } else {
                 state.rapatBesar.unshift({ id: uid("rb"), periodeId: state.periodeId, ...payload });
+                logActivity("TAMBAH", "Rapat Besar", payload.agenda, "bph");
                 toast("Rapat besar tersimpan & terhubung ke semua divisi", "success");
               }
               saveState(); closeModal(); render();
@@ -2853,6 +2924,16 @@
                   <button type="button" class="btn btn-danger btn-sm" id="set-clear-all">${ICONS.trash} Kosongkan Semua Data</button>
                 </div>
               </div>
+              <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:8px;">
+                <span class="field-label" style="margin:0;">Backup & Pemulihan Data (JSON)</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="set-export-json">${ICONS.download} Backup JSON</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="set-import-json">${ICONS.plus} Pulihkan dari JSON</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="set-rollback-json" style="color:var(--muted);">Rollback Terakhir</button>
+                </div>
+                <input type="file" id="set-import-file" accept=".json,application/json" style="display:none;" />
+                <div style="font-size:11.5px;color:var(--muted);">Cadangan otomatis disimpan sebelum pemulihan agar data lama dapat dikembalikan jika terjadi kesalahan.</div>
+              </div>
             </form>
           `,
           footerHtml: `<button class="btn btn-secondary" id="set-cancel">Tutup</button><button class="btn btn-primary" id="set-save">Simpan</button>`,
@@ -2878,6 +2959,81 @@
                 }
               });
             });
+            const expBtn = document.getElementById("set-export-json");
+            if (expBtn) expBtn.addEventListener("click", () => {
+              try {
+                const payload = JSON.stringify({ exportedAt: new Date().toISOString(), app: "HIMAPSI", version: 2, data: state }, null, 2);
+                const blob = new Blob([payload], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `backup-himapsi-${todayISO()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                logActivity("BACKUP", "Data Organisasi", "Mengunduh backup JSON lengkap", "bph");
+                saveState();
+                toast("Backup JSON berhasil diunduh", "success");
+              } catch (e) { toast("Gagal membuat backup JSON", "error"); }
+            });
+            const impBtn = document.getElementById("set-import-json");
+            const impFile = document.getElementById("set-import-file");
+            if (impBtn && impFile) {
+              impBtn.addEventListener("click", () => impFile.click());
+              impFile.addEventListener("change", (ev) => {
+                const file = ev.target.files && ev.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  try {
+                    const raw = JSON.parse(String(reader.result || ""));
+                    const candidate = raw && raw.data ? raw.data : raw;
+                    if (!candidate || !candidate.profil || !Array.isArray(candidate.divisi) || !Array.isArray(candidate.proker)) {
+                      throw new Error("Format backup tidak valid.");
+                    }
+                    const summary = `${candidate.divisi.length} divisi, ${candidate.proker.length} proker, ${(candidate.tugas || []).length} tugas, ${(candidate.anggota || []).length} anggota`;
+                    confirmAction({
+                      title: "Pulihkan data dari JSON?",
+                      message: `Data saat ini akan disimpan ke cadangan rollback lalu diganti dengan (${summary}).`,
+                      onConfirm: () => {
+                        try { localStorage.setItem("kinerja-himapsi-pre-restore-v1", JSON.stringify(state)); } catch (e) {}
+                        state = {
+                          ...createEmptyState(),
+                          ...candidate,
+                          anggota: Array.isArray(candidate.anggota) ? candidate.anggota : [],
+                          rapatBesar: Array.isArray(candidate.rapatBesar) ? candidate.rapatBesar : [],
+                          pengumuman: Array.isArray(candidate.pengumuman) ? candidate.pengumuman : [],
+                          activityLogs: Array.isArray(candidate.activityLogs) ? candidate.activityLogs : []
+                        };
+                        logActivity("RESTORE", "Backup JSON", `Memulihkan data (${summary})`, "bph");
+                        saveState(); closeModal(); render();
+                        toast("Data berhasil dipulihkan dari JSON", "success");
+                      }
+                    });
+                  } catch (err) {
+                    toast("File JSON tidak valid atau rusak.", "error");
+                  }
+                };
+                reader.readAsText(file);
+                impFile.value = "";
+              });
+            }
+            const rbBtn = document.getElementById("set-rollback-json");
+            if (rbBtn) rbBtn.addEventListener("click", () => {
+              try {
+                const snap = localStorage.getItem("kinerja-himapsi-pre-restore-v1");
+                if (!snap) { toast("Belum ada cadangan rollback yang tersedia.", "error"); return; }
+                const parsed = JSON.parse(snap);
+                confirmAction({
+                  title: "Kembalikan cadangan rollback?",
+                  message: "Data akan dikembalikan ke kondisi tepat sebelum proses pemulihan JSON terakhir.",
+                  onConfirm: () => {
+                    state = { ...createEmptyState(), ...parsed };
+                    saveState(); closeModal(); render();
+                    toast("Rollback berhasil diterapkan", "success");
+                  }
+                });
+              } catch (e) { toast("Gagal membaca cadangan rollback.", "error"); }
+            });
             document.getElementById("set-cancel").addEventListener("click", closeModal);
             document.getElementById("set-save").addEventListener("click", () => {
               state.profil = {
@@ -2885,13 +3041,19 @@
                 singkatan: (f.singkatan.value.trim() || state.profil.singkatan).slice(0, 16),
                 kampus: f.kampus.value.trim()
               };
-              state.bobot = {
-                capaian: Math.max(0, Number(f.capaian.value) || 0),
-                tugas: Math.max(0, Number(f.tugas.value) || 0),
-                hadir: Math.max(0, Number(f.hadir.value) || 0),
-                anggaran: Math.max(0, Number(f.anggaran.value) || 0)
+              const nextBobot = {
+                capaian: Math.max(0, Math.round(Number(f.capaian.value) || 0)),
+                tugas: Math.max(0, Math.round(Number(f.tugas.value) || 0)),
+                hadir: Math.max(0, Math.round(Number(f.hadir.value) || 0)),
+                anggaran: Math.max(0, Math.round(Number(f.anggaran.value) || 0))
               };
-              if (state.bobot.capaian + state.bobot.tugas + state.bobot.hadir + state.bobot.anggaran === 0) state.bobot = { ...DEFAULT_BOBOT };
+              const sumBobot = nextBobot.capaian + nextBobot.tugas + nextBobot.hadir + nextBobot.anggaran;
+              if (sumBobot !== 100) {
+                toast(`Total bobot evaluasi wajib tepat 100% (saat ini ${sumBobot}%).`, "error");
+                return;
+              }
+              state.bobot = nextBobot;
+              logActivity("UBAH", "Bobot Evaluasi", `Proker ${nextBobot.capaian}%, Tugas ${nextBobot.tugas}%, Hadir ${nextBobot.hadir}%, Anggaran ${nextBobot.anggaran}%`, "bph");
               state.pins = {
                 bph: (f.pin_bph.value.trim() || DEFAULT_PINS.bph),
                 psdm: (f.pin_psdm.value.trim() || DEFAULT_PINS.psdm),
@@ -3669,6 +3831,7 @@
                 if (typeof triggerPushNotification === "function") {
                   triggerPushNotification("umum", `${judul} — ${isi.slice(0, 90)}`);
                 }
+                logActivity("TERBIT", "Pengumuman", payload.judul, "bph");
                 toast("Pengumuman diterbitkan ke semua divisi", "success");
               }
               saveState(); closeModal(); render();
@@ -4197,6 +4360,39 @@ ${esc(rb.notulensi)}</div>` : ""}
               </div>
             `}
           `;
+        } else if (ui.bphTab === "aktivitas") {
+          const allLogs = state.activityLogs || [];
+          body = `
+            <div class="filter-bar">
+              <div style="font-size:13px;color:var(--muted);">${allLogs.length} aktivitas tercatat otomatis (tidak dapat diubah oleh divisi)</div>
+            </div>
+            ${allLogs.length === 0 ? `
+              <div class="empty-state">
+                <div class="empty-icon">${ICONS.listChecks}</div>
+                <h3>Belum ada aktivitas tercatat</h3>
+                <p>Setiap penambahan/perubahan proker, tugas, anggota, rapat, pengumuman, dan bobot evaluasi akan terekam otomatis di sini.</p>
+              </div>
+            ` : `
+              <div class="card">
+                <div class="table-wrap">
+                  <table class="clean-table">
+                    <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Modul</th><th>Keterangan</th></tr></thead>
+                    <tbody>
+                      ${allLogs.slice(0, 100).map((lg) => `
+                        <tr>
+                          <td class="tabular" style="white-space:nowrap;font-size:12px;">${fmtTime(lg.ts)}</td>
+                          <td><strong>${esc(lg.user)}</strong><div style="font-size:11px;color:var(--muted);">${esc(String(lg.role || "").toUpperCase())}</div></td>
+                          <td><span class="badge badge-neutral">${esc(lg.action)}</span></td>
+                          <td style="font-size:12.5px;">${esc(lg.entity)}</td>
+                          <td style="font-size:12.5px;color:var(--muted);">${esc(lg.detail)}</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `}
+          `;
         }
 
         return `
@@ -4223,6 +4419,7 @@ ${esc(rb.notulensi)}</div>` : ""}
             <button class="subtab-btn ${ui.bphTab === "log" ? "active" : ""}" data-bph-tab="log">Log Koordinasi <span class="subtab-count tabular">${komAll.length}</span></button>
             <button class="subtab-btn ${ui.bphTab === "kesepakatan" ? "active" : ""}" data-bph-tab="kesepakatan">Kesepakatan <span class="subtab-count tabular">${kepAll.length}</span></button>
             <button class="subtab-btn ${ui.bphTab === "rapatbesar" ? "active" : ""}" data-bph-tab="rapatbesar">Rapat Besar <span class="subtab-count tabular">${(state.rapatBesar || []).filter((r) => r.periodeId === state.periodeId).length}</span></button>
+            <button class="subtab-btn ${ui.bphTab === "aktivitas" ? "active" : ""}" data-bph-tab="aktivitas">Log Aktivitas <span class="subtab-count tabular">${(state.activityLogs || []).length}</span></button>
           </div>
 
           ${body}
@@ -4346,6 +4543,23 @@ ${esc(rb.notulensi)}</div>` : ""}
               <div class="kpi-hint">Periode ${esc(currentPeriodeLabel())}</div>
             </div>
           </div>
+
+          ${(() => {
+            const pkLate = state.proker.filter((p) => p.periodeId === state.periodeId && p.status !== "selesai" && p.tenggat && p.tenggat < today);
+            const tgLate = state.tugas.filter((t) => t.periodeId === state.periodeId && isOverdue(t, today));
+            const pgUrg = (state.pengumuman || []).filter((p) => p.prioritas === "penting").slice(0, 2);
+            if (!pkLate.length && !tgLate.length && !pgUrg.length) return "";
+            return `
+              <div class="card" style="padding:14px 16px;margin-bottom:14px;border-left:4px solid #d97706;">
+                <div style="font-weight:700;font-size:14px;margin-bottom:8px;">Perlu Perhatian Segera</div>
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:12.5px;">
+                  ${pkLate.slice(0, 3).map((p) => `<div><span class="badge badge-bad" style="margin-right:6px;">Proker Terlambat</span><strong>${esc(p.nama)}</strong> · ${esc((divisiById(p.divisiId) || {}).singkatan || "")} (tenggat ${formatTanggal(p.tenggat)})</div>`).join("")}
+                  ${tgLate.slice(0, 3).map((t) => `<div><span class="badge badge-warn" style="margin-right:6px;">Tugas Lewat Tenggat</span><strong>${esc(t.judul)}</strong> · ${esc((divisiById(t.divisiId) || {}).singkatan || "")}</div>`).join("")}
+                  ${pgUrg.map((pg) => `<div><span class="badge badge-accent" style="margin-right:6px;">Pengumuman Penting</span><strong>${esc(pg.judul)}</strong></div>`).join("")}
+                </div>
+              </div>
+            `;
+          })()}
 
           ${renderDivisionComparisonSVG(rows)}
 
@@ -4940,12 +5154,29 @@ ${esc(rb.notulensi)}</div>` : ""}
           e.preventDefault();
           const entered = document.getElementById("pin-input-field").value.trim();
           const pins = state.pins || DEFAULT_PINS;
-          const expected = String(pins[ui.loginRole] || DEFAULT_PINS[ui.loginRole] || "2026");
-          if (entered !== expected) {
-            ui.loginError = "PIN salah. Silakan coba lagi.";
+          const lockUntil = Number(sessionStorage.getItem("himapsi-lock-until") || "0");
+          if (Date.now() < lockUntil) {
+            const sisa = Math.ceil((lockUntil - Date.now()) / 1000);
+            ui.loginError = `Terlalu banyak percobaan salah. Coba lagi dalam ${sisa} detik.`;
             renderPinGate();
             return;
           }
+          const expected = String(pins[ui.loginRole] || DEFAULT_PINS[ui.loginRole] || "2026");
+          if (entered !== expected) {
+            const fails = Number(sessionStorage.getItem("himapsi-login-fails") || "0") + 1;
+            sessionStorage.setItem("himapsi-login-fails", String(fails));
+            if (fails >= 5) {
+              sessionStorage.setItem("himapsi-lock-until", String(Date.now() + 30000));
+              sessionStorage.setItem("himapsi-login-fails", "0");
+              ui.loginError = "Terlalu banyak percobaan salah. Akses dikunci 30 detik.";
+            } else {
+              ui.loginError = `PIN salah (${fails}/5 percobaan). Silakan coba lagi.`;
+            }
+            renderPinGate();
+            return;
+          }
+          sessionStorage.removeItem("himapsi-login-fails");
+          sessionStorage.removeItem("himapsi-lock-until");
           authRole = ui.loginRole;
           saveAuthRole(authRole);
           ui.loginError = "";
