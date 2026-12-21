@@ -1604,6 +1604,50 @@
         };
       }
 
+      function ensureMedkomKonten2027Seed(obj) {
+        if (!obj || typeof obj !== "object") return obj;
+        if (!Array.isArray(obj.proker)) obj.proker = [];
+        if (!Array.isArray(obj.tugas)) obj.tugas = [];
+        const pid = obj.periodeId || "2026-2027";
+        const pkId = "pk_medkom_konten_2027";
+        if (!obj.proker.some((p) => p && p.id === pkId)) {
+          obj.proker.push({
+            id: pkId,
+            periodeId: pid,
+            divisiId: "medkom",
+            nama: "Kalender Konten Media Sosial Psikologi 2027",
+            pic: "Tim Medkom",
+            mulai: "2027-01-01",
+            tenggat: "2027-12-31",
+            status: "berjalan",
+            progres: 8,
+            anggaran: 0,
+            realisasi: 0,
+            catatan: "Total 48 rencana konten: 4 Dipublikasikan (8,3%), 14 Dalam Proses, 30 Belum Dimulai. Rata-rata ER: 13,34% (dari 4 konten dievaluasi)."
+          });
+        }
+        const seedTasks = [
+          { id: "tg_medkom_jan2027", judul: "Publikasi Konten Januari 2027 (4/4 konten tayang)", pic: "Tim Medkom", tenggat: "2027-01-31", status: "selesai", prioritas: "tinggi", catatan: "Januari selesai 100% sesuai jadwal" },
+          { id: "tg_medkom_005", judul: "Cara Mendengar Tanpa Menghakimi Saat Anak Bercerita (KNT-2027-005)", pic: "Tim Medkom", tenggat: "2027-02-02", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Siap Publikasi · Psikologi perkembangan" },
+          { id: "tg_medkom_006", judul: "The Spotlight Effect dalam Keseharian (KNT-2027-006)", pic: "Tim Medkom", tenggat: "2027-02-11", status: "proses", prioritas: "sedang", catatan: "Status Sheet: Siap Publikasi · Psikologi sehari-hari" },
+          { id: "tg_medkom_007", judul: "Tanda Burnout & Psychological Safety di Kantor (KNT-2027-007)", pic: "Tim Medkom", tenggat: "2027-02-20", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Siap Publikasi · Psikologi industri & organisasi" },
+          { id: "tg_medkom_008", judul: "Dampak Ketimpangan Sosial pada Kesehatan Mental (KNT-2027-008)", pic: "Tim Medkom", tenggat: "2027-02-26", status: "proses", prioritas: "sedang", catatan: "Status Sheet: Menunggu Review · Psikologi sosial" },
+          { id: "tg_medkom_009", judul: "Dampak Psikologis Stigma & Microaggression (KNT-2027-009)", pic: "Tim Medkom", tenggat: "2027-03-01", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Menunggu Review · Hari Nol Diskriminasi" },
+          { id: "tg_medkom_010", judul: "Mengenal Invisible Mental Load & Berbagi Peran (KNT-2027-010)", pic: "Tim Medkom", tenggat: "2027-03-08", status: "proses", prioritas: "tinggi", catatan: "Status Sheet: Dalam Proses · Hari Perempuan Internasional" }
+        ];
+        seedTasks.forEach((t) => {
+          if (!obj.tugas.some((x) => x && x.id === t.id)) {
+            obj.tugas.push({
+              ...t,
+              periodeId: pid,
+              divisiId: "medkom",
+              prokerId: pkId
+            });
+          }
+        });
+        return obj;
+      }
+
       function migrateSinglePeriod(obj) {
         if (!obj || typeof obj !== "object") return obj;
         const TARGET_ID = "2026-2027";
@@ -1615,7 +1659,7 @@
             obj[key] = obj[key].map((item) => (item && isOld(item.periodeId) ? { ...item, periodeId: TARGET_ID } : item));
           }
         });
-        return obj;
+        return ensureMedkomKonten2027Seed(obj);
       }
 
       function loadState() {
@@ -1771,7 +1815,7 @@
         try { return localStorage.getItem(THEME_KEY) || "light"; } catch (e) { return "light"; }
       }
 
-      let state = loadState();
+      let state = ensureMedkomKonten2027Seed(loadState());
       let ui = {
         activeScope: "psdm", // "all" or divisi.id (default directly per divisi)
         tab: "ringkasan",    // ringkasan | proker | tugas | anggaran | rapat
